@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="tapcard-name" content="磁灵对决" />
+<meta name="tapcard-description" content="原创四象灵兽单机培养与严格同卡 NFC 遭遇战测试卡带" />
+<meta name="tapcard-players" content="2" />
+<meta name="tapcard-supports-solo" content="true" />
+<meta name="tapcard-supports-tabletop" content="false" />
+<meta name="tapcard-standby-clash" content="true" />
+<title>磁灵对决 — TapCard 测试卡带</title>
+<style>
+  :root {
+    --bg: #f3f5f9;
+    --paper: #ffffff;
+    --panel: #eef1f6;
+    --line: #d6dce6;
+    --ink: #1b1f2a;
+    --ink-2: #5c6478;
+    --blue: #0a68de;
+    --blue-lip: #064aa0;
+    --red: #e60012;
+    --red-lip: #a5000d;
+    --amber: #f59e0b;
+    --amber-lip: #b46d04;
+    --green: #16a34a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+    background: var(--bg); color: var(--ink);
+  }
+  .app { width: 100%; height: 100%; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+
+  .topbar {
+    height: 50px; padding: 0 14px; background: var(--paper); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+  }
+  .tb-title { font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+  .elem-pill {
+    font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px;
+    background: rgba(10,104,222,0.12); color: var(--blue);
+  }
+  .btn {
+    height: 36px; padding: 0 14px; border-radius: 10px;
+    border: 1.5px solid #c2c9d8; background: var(--paper); color: var(--ink);
+    font-family: inherit; font-size: 12.5px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 2px 0 #cfd5e2;
+    transition: transform 0.08s;
+  }
+  .btn:active:not(:disabled) { transform: translateY(1.5px); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+  .btn.blue { background: var(--blue); color: #fff; border-color: var(--blue-lip); box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 2px 0 var(--blue-lip); }
+  .btn.red { background: var(--red); color: #fff; border-color: var(--red-lip); box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 2px 0 var(--red-lip); }
+  .btn.amber { background: var(--amber); color: #241800; border-color: var(--amber-lip); box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 2px 0 var(--amber-lip); }
+  .btn.sm { height: 32px; padding: 0 11px; font-size: 11.5px; }
+
+  .screen { display: none; flex: 1; min-height: 0; overflow-y: auto; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ================= 1. 养成与配招室 ================= */
+  .camp-grid {
+    flex: 1; padding: 12px 14px 16px; display: grid;
+    grid-template-columns: 1fr 1.18fr; gap: 12px; align-items: start;
+  }
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px; display: flex; flex-direction: column; gap: 11px;
+  }
+  .roster-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .roster-btn {
+    border: 1.5px solid var(--line); background: var(--panel); color: var(--ink);
+    border-radius: 10px; padding: 6px 4px; font-family: inherit; font-size: 11px; font-weight: 800;
+    cursor: pointer; text-align: center;
+  }
+  .roster-btn.active { border-color: var(--blue); background: rgba(10,104,222,0.1); color: var(--blue); }
+
+  .spirit-hero {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .spirit-orb {
+    width: 96px; height: 96px; border-radius: 24px; color: #fff;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    box-shadow: 0 12px 24px rgba(0,0,0,0.18);
+    animation: floatY 2.8s infinite ease-in-out;
+  }
+  @keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  .spirit-orb svg { width: 58px; height: 58px; }
+
+  .stat-bars { display: flex; flex-direction: column; gap: 6px; }
+  .bar-row { font-size: 11px; font-weight: 750; }
+  .bar-head { display: flex; justify-content: space-between; margin-bottom: 3px; color: var(--ink-2); }
+  .bar-track { height: 7px; border-radius: 99px; background: var(--panel); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+
+  .skill-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .skill-btn {
+    border: 1.5px solid var(--line); background: var(--panel); color: var(--ink);
+    border-radius: 11px; padding: 8px 10px; text-align: left; cursor: pointer; font-family: inherit;
+    transition: all 0.14s;
+  }
+  .skill-btn.active { border-color: var(--blue); background: rgba(10,104,222,0.09); }
+  .skill-btn strong { display: flex; justify-content: space-between; font-size: 12px; font-weight: 850; }
+  .skill-btn span { display: block; font-size: 10.5px; color: var(--ink-2); margin-top: 2px; }
+
+  /* ================= 2. 1v1 遭遇战舞台 ================= */
+  .battle-wrap {
+    flex: 1; padding: 12px 14px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    background: radial-gradient(ellipse at 50% 35%, #ffffff 0%, #e8edf6 80%);
+  }
+  .fighters {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch;
+  }
+  .fighter-card {
+    background: var(--paper); border: 1.5px solid var(--line); border-radius: 16px;
+    padding: 12px; display: flex; flex-direction: column; gap: 8px; position: relative;
+    transition: transform 0.14s;
+  }
+  .fighter-card.hit { animation: shakeHit 0.28s ease; }
+  @keyframes shakeHit { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  .fighter-top { display: flex; align-items: center; gap: 10px; }
+  .f-ava { width: 52px; height: 52px; border-radius: 14px; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .f-ava svg { width: 32px; height: 32px; }
+  .hp-track { height: 10px; border-radius: 99px; background: #e5e9f2; overflow: hidden; }
+  .hp-fill { height: 100%; border-radius: 99px; background: var(--green); transition: width 0.3s ease, background 0.3s ease; }
+  .hp-fill.mid { background: var(--amber); }
+  .hp-fill.low { background: var(--red); }
+
+  .battle-log {
+    flex: 1; min-height: 76px; max-height: 128px; overflow-y: auto;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 12px; font-size: 12px; line-height: 1.6; color: var(--ink-2);
+  }
+  .battle-log b { color: var(--ink); }
+  .battle-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Encounter Flash Intro */
+  .encounter-flash {
+    position: absolute; inset: 0; z-index: 80; background: #10131b; color: #fff;
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    animation: flashIn 0.95s ease forwards;
+  }
+  .encounter-flash.show { display: flex; }
+  .encounter-flash h1 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 3px; color: #facc15; }
+  @keyframes flashIn {
+    0% { opacity: 0; }
+    15% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .toast {
+    position: absolute; top: 58px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    background: #141720; color: #fff; padding: 7px 14px; border-radius: 10px; font-size: 12px; font-weight: 800;
+    opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 90; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 680px) {
+    .camp-grid { grid-template-columns: 1fr; }
+    .fighters { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="toast" id="toast"></div>
+  <div class="encounter-flash" id="encounterFlash">
+    <h1>ENCOUNTER</h1>
+    <div id="encounterSub" style="font-size:13px;opacity:0.85;">同款磁灵卡带感应成功 · 遭遇战开始</div>
+  </div>
+
+  <header class="topbar">
+    <div class="tb-title">
+      <span>磁灵对决</span>
+      <span class="elem-pill">焰 &gt; 岚 &gt; 岩 &gt; 汐 &gt; 焰</span>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn sm" id="backCampBtn" style="display:none;" onclick="goCamp()">返回养成</button>
+      <button class="btn sm amber" onclick="startBattle('seeded')">离线同种子演播</button>
+      <button class="btn sm red" onclick="startBattle('live')">开始遭遇战</button>
+    </div>
+  </header>
+
+  <!-- 1. 单机培养与技能搭配页 -->
+  <section class="screen active" id="screenCamp">
+    <div class="camp-grid">
+      <div class="card">
+        <div class="roster-tabs" id="rosterTabs"></div>
+        <div class="spirit-hero">
+          <div class="spirit-orb" id="spiritOrb"></div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:17px;font-weight:900;" id="spiritName">苍岚狐</div>
+            <div style="font-size:11.5px;color:var(--ink-2);margin-top:2px;" id="spiritSub">属性：岚 · Lv.10</div>
+            <div style="font-size:11px;color:var(--ink-2);margin-top:6px;" id="spiritStats">HP 120 · 攻 32 · 速 36</div>
+          </div>
+        </div>
+        <div class="stat-bars">
+          <div class="bar-row">
+            <div class="bar-head"><span>羁绊亲密度（每满 100 升级，满级 Lv.30）</span><strong id="bondLabel">40 / 100</strong></div>
+            <div class="bar-track"><div class="bar-fill" id="bondFill" style="width:40%;background:linear-gradient(90deg,#0a68de,#16a34a);"></div></div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn" onclick="interact('pet')">抚摸互动 (+6 羁绊)</button>
+          <button class="btn blue" onclick="interact('feed')">喂食训练 (+12 羁绊)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <strong style="font-size:13.5px;">出战技能搭配（<span id="skillCount">4</span> / 4）</strong>
+          <span style="font-size:11px;color:var(--green);font-weight:800;">自动写入本地存档</span>
+        </div>
+        <div class="skill-grid" id="skillGrid"></div>
+        <div style="font-size:11px;color:var(--ink-2);background:var(--panel);padding:9px 10px;border-radius:10px;line-height:1.5;">
+          本地存档已通过 <strong>validateLoadout()</strong> 合法性规则校验，将在 NFC 同卡碰一碰决战时自动携带当前灵兽与 4 技能阵容出战。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 1v1 遭遇战对决页 -->
+  <section class="screen" id="screenBattle">
+    <div class="battle-wrap">
+      <div class="fighters">
+        <div class="fighter-card" id="myCard">
+          <div class="fighter-top">
+            <div class="f-ava" id="myAva"></div>
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:900;" id="myTitle">我方 · 苍岚狐</div>
+              <div style="font-size:11px;color:var(--ink-2);" id="myHpText">120 / 120</div>
+            </div>
+          </div>
+          <div class="hp-track"><div class="hp-fill" id="myHpBar" style="width:100%;"></div></div>
+        </div>
+
+        <div class="fighter-card" id="foeCard">
+          <div class="fighter-top">
+            <div class="f-ava" id="foeAva"></div>
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:900;" id="foeTitle">对手 · 炽核狮</div>
+              <div style="font-size:11px;color:var(--ink-2);" id="foeHpText">120 / 120</div>
+            </div>
+          </div>
+          <div class="hp-track"><div class="hp-fill" id="foeHpBar" style="width:100%;"></div></div>
+        </div>
+      </div>
+
+      <div class="battle-log" id="battleLog"></div>
+      <div class="battle-moves" id="battleMoves"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ================= 1. Storage Adapter (BoardSDK.storage / localStorage) ================= */
+const STORE_KEY = 'tapcard.clashbit.save.v1';
+const sdkStorage = (window.BoardSDK && window.BoardSDK.storage) ? window.BoardSDK.storage : {
+  get: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+/* ================= 2. 轻量 8-bit 合成音效 ================= */
+let actx = null;
+function tone(f, d = 0.06, t = 'square', v = 0.07, to = null) {
+  try {
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+    if (!actx) return;
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, actx.currentTime);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, actx.currentTime + d);
+    g.gain.setValueAtTime(v, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + d);
+  } catch {}
+}
+const sfxEncounter = () => { [440,554,659,880].forEach((f,i) => setTimeout(() => tone(f, 0.08, 'square', 0.08), i * 70)); };
+const sfxHit = () => tone(180, 0.11, 'sawtooth', 0.09, 65);
+const sfxHeal = () => { tone(520, 0.08, 'triangle', 0.09, 780); };
+const sfxTap = () => tone(620, 0.04, 'triangle', 0.07, 820);
+
+/* ================= 3. 100% 原创四象灵兽与技能池 ================= */
+const ELEM_COUNTERS = { '焰': '岚', '岚': '岩', '岩': '汐', '汐': '焰' };
+
+const SPIRITS = [
+  {
+    id: 'fox', name: '苍岚狐', elem: '岚', bg: 'linear-gradient(145deg,#0284c7,#6366f1)',
+    baseHp: 112, baseAtk: 30, baseSpd: 38,
+    svg: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><path d="M16 24L12 10l14 8h12l14-8-4 14c4 5 5 12 2 18-3.5 7-10.5 11-18 11s-14.5-4-18-11c-3-6-2-13 2-18z" fill="currentColor" fill-opacity="0.22"/><circle cx="24" cy="34" r="3" fill="currentColor"/><circle cx="40" cy="34" r="3" fill="currentColor"/><path d="M28 43c2.5 2 5.5 2 8 0" stroke-linecap="round"/></svg>'
+  },
+  {
+    id: 'lion', name: '炽核狮', elem: '焰', bg: 'linear-gradient(145deg,#e60012,#f97316)',
+    baseHp: 118, baseAtk: 37, baseSpd: 31,
+    svg: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><polygon points="32,7 41,15 53,16 50,28 57,38 46,46 43,57 32,52 21,57 18,46 7,38 14,28 11,16 23,15" fill="currentColor" fill-opacity="0.22"/><circle cx="25" cy="32" r="3" fill="currentColor"/><circle cx="39" cy="32" r="3" fill="currentColor"/><path d="M27 41h10" stroke-linecap="round"/></svg>'
+  },
+  {
+    id: 'drake', name: '汐鳞龙', elem: '汐', bg: 'linear-gradient(145deg,#0891b2,#0f766e)',
+    baseHp: 126, baseAtk: 32, baseSpd: 30,
+    svg: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><path d="M12 44c0-16 10-30 20-30s20 14 20 30c0 7-8 11-20 11s-20-4-20-11z" fill="currentColor" fill-opacity="0.22"/><path d="M20 20l-8-8M44 20l8-8"/><circle cx="24" cy="35" r="3" fill="currentColor"/><circle cx="40" cy="35" r="3" fill="currentColor"/></svg>'
+  },
+  {
+    id: 'turtle', name: '磐角龟', elem: '岩', bg: 'linear-gradient(145deg,#b45309,#78350f)',
+    baseHp: 142, baseAtk: 28, baseSpd: 22,
+    svg: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><polygon points="32,12 52,24 52,44 32,54 12,44 12,24" fill="currentColor" fill-opacity="0.24"/><path d="M32 12v42M12 24l40 20M52 24L12 44" opacity="0.45"/><circle cx="25" cy="33" r="3" fill="currentColor"/><circle cx="39" cy="33" r="3" fill="currentColor"/></svg>'
+  }
+];
+
+const SKILLS = [
+  { id: 'quick', name: '先手风袭', kind: 'atk', power: 24, prio: 1, desc: '必定先手 · 稳定压血' },
+  { id: 'elem', name: '本源元素斩', kind: 'elem', power: 32, prio: 0, desc: '附带自身属性克制加成' },
+  { id: 'heavy', name: '磁能爆发', kind: 'atk', power: 40, prio: -1, desc: '高威力重击 · 稍慢出手' },
+  { id: 'guard', name: '晶壁护盾', kind: 'shield', power: 0, prio: 1, desc: '本回合减伤 55% 并反震 10 点' },
+  { id: 'heal', name: '灵泉回复', kind: 'heal', power: 34, prio: 0, desc: '恢复 34% 最大生命值' },
+  { id: 'bond', name: '羁绊共鸣炮', kind: 'bond', power: 34, prio: 0, desc: '随亲密度额外提升伤害' }
+];
+
+/* ================= 4. 本地持久化存档 & 合法性校验 ================= */
+function defaultSave() {
+  return { activeId: 'fox', level: 10, bond: 40, skills: ['quick', 'elem', 'guard', 'bond'] };
+}
+function validateLoadout(data) {
+  const s = Object.assign(defaultSave(), data || {});
+  if (!SPIRITS.some(x => x.id === s.activeId)) s.activeId = 'fox';
+  s.level = Math.max(1, Math.min(30, Number(s.level) || 10));
+  s.bond = Math.max(0, Math.min(100, Number(s.bond) || 0));
+  const validIds = new Set(SKILLS.map(x => x.id));
+  s.skills = (Array.isArray(s.skills) ? s.skills : []).filter(id => validIds.has(id)).slice(0, 4);
+  if (!s.skills.length) s.skills = ['quick', 'elem', 'guard', 'bond'];
+  return s;
+}
+
+let save = validateLoadout(sdkStorage.get(STORE_KEY));
+function persist() { sdkStorage.set(STORE_KEY, save); }
+
+function calcStats(spirit, lv, bond) {
+  return {
+    maxHp: spirit.baseHp + lv * 6,
+    atk: spirit.baseAtk + Math.floor(lv * 1.4) + Math.floor(bond / 25),
+    spd: spirit.baseSpd + Math.floor(lv * 0.8)
+  };
+}
+
+let toastT = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+/* ================= 5. 渲染单机养成室 ================= */
+function renderCamp() {
+  const sp = SPIRITS.find(x => x.id === save.activeId);
+  const st = calcStats(sp, save.level, save.bond);
+
+  document.getElementById('rosterTabs').innerHTML = SPIRITS.map(x => `
+    <button class="roster-btn ${x.id === save.activeId ? 'active' : ''}" onclick="pickSpirit('${x.id}')">${x.name} (${x.elem})</button>
+  `).join('');
+
+  const orb = document.getElementById('spiritOrb');
+  orb.style.background = sp.bg; orb.innerHTML = sp.svg;
+  document.getElementById('spiritName').textContent = sp.name;
+  document.getElementById('spiritSub').textContent = `属性：${sp.elem} · Lv.${save.level}`;
+  document.getElementById('spiritStats').textContent = `HP ${st.maxHp} · 攻 ${st.atk} · 速 ${st.spd}`;
+  document.getElementById('bondLabel').textContent = `${save.bond} / 100`;
+  document.getElementById('bondFill').style.width = `${save.bond}%`;
+  document.getElementById('skillCount').textContent = save.skills.length;
+
+  document.getElementById('skillGrid').innerHTML = SKILLS.map(sk => {
+    const on = save.skills.includes(sk.id);
+    return `<button class="skill-btn ${on ? 'active' : ''}" onclick="toggleSkill('${sk.id}')">
+      <strong><span>${sk.name}</span><span style="color:${on?'var(--blue)':'var(--ink-2)'};">${on?'已装配':'未选'}</span></strong>
+      <span>${sk.desc}</span>
+    </button>`;
+  }).join('');
+}
+
+function pickSpirit(id) { save.activeId = id; persist(); sfxTap(); renderCamp(); }
+function interact(kind) {
+  sfxHeal();
+  save.bond += (kind === 'feed' ? 12 : 6);
+  if (save.bond >= 100 && save.level < 30) {
+    save.level += 1; save.bond -= 100;
+    toast(`羁绊突破！升至 Lv.${save.level}`);
+  } else {
+    save.bond = Math.min(100, save.bond);
+    toast(kind === 'feed' ? '喂食训练完成 · 羁绊 +12' : '互动完成 · 羁绊 +6');
+  }
+  persist(); renderCamp();
+}
+function toggleSkill(id) {
+  const i = save.skills.indexOf(id);
+  if (i >= 0) {
+    if (save.skills.length <= 1) { toast('至少保留 1 个出战技能'); return; }
+    save.skills.splice(i, 1);
+  } else {
+    if (save.skills.length >= 4) { toast('最多装配 4 个出战技能'); return; }
+    save.skills.push(id);
+  }
+  persist(); sfxTap(); renderCamp();
+}
+
+/* ================= 6. 1v1 遭遇战引擎（含离线同种子确定性 PRNG） ================= */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let B = null, autoTimer = null;
+
+function goCamp() {
+  clearInterval(autoTimer);
+  document.getElementById('screenBattle').classList.remove('active');
+  document.getElementById('screenCamp').classList.add('active');
+  document.getElementById('backCampBtn').style.display = 'none';
+  renderCamp();
+}
+
+function startBattle(mode) {
+  clearInterval(autoTimer);
+  const seed = mode === 'seeded' ? 20261213 : (Date.now() & 0xffffffff);
+  const rng = mulberry32(seed);
+  const mySp = SPIRITS.find(x => x.id === save.activeId);
+  const foeSp = SPIRITS.filter(x => x.id !== mySp.id)[Math.floor(rng() * 3)];
+  const mySt = calcStats(mySp, save.level, save.bond);
+  const foeLv = Math.max(1, save.level + (rng() > 0.5 ? 1 : -1));
+  const foeSt = calcStats(foeSp, foeLv, 50);
+
+  B = {
+    mode, seed, rng, turn: 1, over: false,
+    me: { sp: mySp, lv: save.level, bond: save.bond, hp: mySt.maxHp, ...mySt, skills: [...save.skills], shield: false },
+    foe: { sp: foeSp, lv: foeLv, bond: 50, hp: foeSt.maxHp, ...foeSt, skills: ['quick', 'elem', 'heavy', 'guard'], shield: false },
+    logs: []
+  };
+
+  // Trigger classic ENCOUNTER flash
+  const fl = document.getElementById('encounterFlash');
+  document.getElementById('encounterSub').textContent =
+    mode === 'seeded' ? `无网脱机遭遇战 · 同步种子 #${seed}` : `同款磁灵卡带遭遇战 · ${mySp.name} VS ${foeSp.name}`;
+  fl.classList.remove('show'); void fl.offsetWidth; fl.classList.add('show');
+  sfxEncounter();
+  setTimeout(() => fl.classList.remove('show'), 950);
+
+  document.getElementById('screenCamp').classList.remove('active');
+  document.getElementById('screenBattle').classList.add('active');
+  document.getElementById('backCampBtn').style.display = 'inline-flex';
+  B.logs.push(`<b>遭遇战开始！</b>${mySp.name}(${mySp.elem}) 对阵 ${foeSp.name}(${foeSp.elem})${mode === 'seeded' ? ` [确定性种子 #${seed}]` : ''}`);
+  renderBattle();
+
+  if (mode === 'seeded') {
+    autoTimer = setInterval(() => {
+      if (B.over) { clearInterval(autoTimer); return; }
+      const myPick = B.me.skills[Math.floor(B.rng() * B.me.skills.length)];
+      resolveTurn(myPick);
+    }, 900);
+  }
+}
+
+function resolveTurn(mySkillId) {
+  if (B.over) return;
+  const foeSkillId = B.foe.skills[Math.floor(B.rng() * B.foe.skills.length)];
+  const mySk = SKILLS.find(s => s.id === mySkillId);
+  const foeSk = SKILLS.find(s => s.id === foeSkillId);
+  B.me.shield = false; B.foe.shield = false;
+
+  const order = (mySk.prio !== foeSk.prio)
+    ? (mySk.prio > foeSk.prio ? [['me', mySk], ['foe', foeSk]] : [['foe', foeSk], ['me', mySk]])
+    : (B.me.spd >= B.foe.spd ? [['me', mySk], ['foe', foeSk]] : [['foe', foeSk], ['me', mySk]]);
+
+  for (const [side, sk] of order) {
+    if (B.over) break;
+    const atk = side === 'me' ? B.me : B.foe;
+    const def = side === 'me' ? B.foe : B.me;
+    const who = side === 'me' ? `我方 ${atk.sp.name}` : `对手 ${atk.sp.name}`;
+    const defEl = document.getElementById(side === 'me' ? 'foeCard' : 'myCard');
+
+    if (sk.kind === 'shield') {
+      atk.shield = true; sfxTap();
+      B.logs.push(`第${B.turn}回合：<b>${who}</b> 展开「${sk.name}」`);
+    } else if (sk.kind === 'heal') {
+      const add = Math.round(atk.maxHp * sk.power / 100);
+      atk.hp = Math.min(atk.maxHp, atk.hp + add);
+      sfxHeal();
+      B.logs.push(`第${B.turn}回合：<b>${who}</b> 使用「${sk.name}」，恢复 ${add} HP`);
+    } else {
+      let mult = 1;
+      let note = '';
+      if (sk.kind === 'elem') {
+        if (ELEM_COUNTERS[atk.sp.elem] === def.sp.elem) { mult = 1.35; note = '（属性克制!）'; }
+        else if (ELEM_COUNTERS[def.sp.elem] === atk.sp.elem) { mult = 0.75; note = '（属性被克）'; }
+      }
+      if (sk.kind === 'bond') mult = 1 + (atk.bond / 250);
+      let dmg = Math.max(8, Math.round((sk.power + atk.atk * 0.45) * mult * (0.92 + B.rng() * 0.16)));
+      if (def.shield) {
+        dmg = Math.round(dmg * 0.45);
+        atk.hp = Math.max(0, atk.hp - 10);
+        note += ' · 护盾减伤并反震 10';
+      }
+      def.hp = Math.max(0, def.hp - dmg);
+      sfxHit();
+      defEl.classList.remove('hit'); void defEl.offsetWidth; defEl.classList.add('hit');
+      B.logs.push(`第${B.turn}回合：<b>${who}</b> 施放「${sk.name}」，造成 <b>${dmg}</b> 伤害${note}`);
+      if (def.hp <= 0 || atk.hp <= 0) {
+        B.over = true;
+        const win = B.me.hp > 0;
+        if (win) { save.bond = Math.min(100, save.bond + 10); persist(); }
+        B.logs.push(win ? '<b>遭遇战胜利！我方灵兽羁绊 +10（已保存）</b>' : '<b>遭遇战落败，回去调整技能搭配再来！</b>');
+      }
+    }
+  }
+  B.turn++;
+  renderBattle();
+}
+
+function setHpBar(id, hp, max) {
+  const el = document.getElementById(id);
+  const pct = Math.max(0, Math.round((hp / max) * 100));
+  el.style.width = pct + '%';
+  el.className = 'hp-fill' + (pct <= 25 ? ' low' : pct <= 55 ? ' mid' : '');
+}
+
+function renderBattle() {
+  document.getElementById('myAva').style.background = B.me.sp.bg;
+  document.getElementById('myAva').innerHTML = B.me.sp.svg;
+  document.getElementById('myTitle').textContent = `我方 · ${B.me.sp.name} Lv.${B.me.lv} (${B.me.sp.elem})`;
+  document.getElementById('myHpText').textContent = `${B.me.hp} / ${B.me.maxHp}`;
+  setHpBar('myHpBar', B.me.hp, B.me.maxHp);
+
+  document.getElementById('foeAva').style.background = B.foe.sp.bg;
+  document.getElementById('foeAva').innerHTML = B.foe.sp.svg;
+  document.getElementById('foeTitle').textContent = `对手 · ${B.foe.sp.name} Lv.${B.foe.lv} (${B.foe.sp.elem})`;
+  document.getElementById('foeHpText').textContent = `${B.foe.hp} / ${B.foe.maxHp}`;
+  setHpBar('foeHpBar', B.foe.hp, B.foe.maxHp);
+
+  const logEl = document.getElementById('battleLog');
+  logEl.innerHTML = B.logs.map(l => `<div>${l}</div>`).join('');
+  logEl.scrollTop = logEl.scrollHeight;
+
+  const moves = document.getElementById('battleMoves');
+  if (B.over) {
+    moves.innerHTML = `
+      <button class="btn" onclick="goCamp()">回养成室</button>
+      <button class="btn red" onclick="startBattle('${B.mode}')">再来一场</button>
+    `;
+  } else if (B.mode === 'seeded') {
+    moves.innerHTML = `<div style="grid-column:1/3;text-align:center;font-size:12px;color:var(--ink-2);padding:8px;">正在按同步种子 #${B.seed} 自动演播脱机遭遇战...</div>`;
+  } else {
+    moves.innerHTML = B.me.skills.map(id => {
+      const sk = SKILLS.find(x => x.id === id);
+      return `<button class="btn" style="height:44px;flex-direction:column;gap:2px;" onclick="resolveTurn('${sk.id}')">
+        <span>${sk.name}</span>
+        <span style="font-size:10px;font-weight:600;opacity:0.72;">${sk.desc.slice(0, 12)}</span>
+      </button>`;
+    }).join('');
+  }
+}
+
+renderCamp();
+</script>
+</body>
+</html>
